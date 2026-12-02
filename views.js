@@ -19,13 +19,27 @@ const ICO = {
   card: '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
-  swap: '<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>'
+  swap: '<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
+  home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>',
+  grid: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><path d="M16.5 13v7M13 16.5h7"/>',
+  wallet: '<path d="M4 8a3 3 0 0 1 3-3h11v3"/><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M16 14h2"/>',
+  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  repeat: '<path d="M17 4l3 3-3 3M4 11V9a2 2 0 0 1 2-2h14M7 20l-3-3 3-3M20 13v2a2 2 0 0 1-2 2H4"/>',
+  trend: '<path d="M4 16l5-5 4 4 7-8"/><path d="M15 7h5v5"/>',
+  warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.4v.1"/>',
+  cloud: '<path d="M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/>',
+  save: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+  palette: '<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2s0-2 1.5-2h2a3 3 0 0 0 3-3c0-5-4-11-8-11z"/><circle cx="8" cy="11" r="1"/><circle cx="12" cy="8" r="1"/><circle cx="16" cy="10" r="1"/>',
+  rate: '<path d="M4 9h13l-3-3M20 15H7l3 3"/>',
+  tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17v.1"/>'
 };
 const ico = (n, s) => `<svg width="${s || 22}" height="${s || 22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[n]}</svg>`;
 
 const now = new Date();
 const UI = {
-  tab: 'nk', sub: 'day',
+  tab: 'home', sub: 'day',
   m: CORE.today().slice(0, 7), wk: null, yr: now.getFullYear(), sel: CORE.today(),
   q: '', searchOn: false, fcards: [],
   stat: 'chi', scope: 'all', range: 'month'
@@ -110,10 +124,15 @@ function viewDay(P) {
   const byDay = {};
   P.forEach((t) => (byDay[t.date] = byDay[t.date] || []).push(t));
   return Object.keys(byDay).sort().reverse().map((d) => {
-    const list = byDay[d].sort(sortTx), fl = CORE.flow(CTX, list, disp());
+    const list = byDay[d].sort(sortTx), fl = CORE.flow(CTX, list, disp()), spent = fl.chi + fl.save;
+    const o = disp() === 'AUD' ? 'VND' : 'AUD', fo = CORE.flow(CTX, list, o), spentO = fo.chi + fo.save;
     return `<div class="card"><div class="dayh"><span class="dn">${+d.slice(8)}</span>
-      <span class="dm">${d.slice(0, 4)}/${d.slice(5, 7)}<br><span class="wd">${CORE.dayShort(d)}</span></span><span class="sp"></span>
-      <div class="ds">${fl.thu ? `<span class="thu">${M(fl.thu, disp(), { compact: true })}</span> ` : ''}<span class="chi">${M(fl.chi + fl.save, disp(), { compact: true })}</span></div></div>
+      <span class="dm">${d.slice(0, 4)}/${d.slice(5, 7)}<br><span class="wd">${CORE.dayShort(d)}</span></span>
+      <span class="sp">${list.length} giao dịch</span>
+      <div class="ds"><span class="lb">Chi trong ngày</span>
+        <span class="big ${spent > 0.004 ? 'chi' : 'muted'}">${spent > 0.004 ? '−' + M(spent, disp()) : 'Chưa chi'}</span>
+        ${spent > 0.004 ? `<span class="alt">≈ ${M(spentO, o)}</span>` : ''}
+        ${fl.thu > 0.004 ? `<span class="in thu">Thu +${M(fl.thu, disp())}</span>` : ''}</div></div>
       ${list.map(txRow).join('')}</div>`;
   }).join('');
 }
@@ -316,7 +335,7 @@ function cardRow(c) {
     <span style="text-align:right"><b class="chi num">${M(spend, c.cur)}</b><span class="sub">${tx.length} lần · ${MONTHS[+mk.slice(5) - 1]}</span></span></button>`;
 }
 function renderCards() {
-  $('#head').innerHTML = `<div class="hrow"><span class="htitle" style="margin-left:6px">Thẻ & tài khoản</span><button class="hbtn" data-a="cardnew">${ico('plus')}</button></div>
+  $('#head').innerHTML = `<div class="hrow"><button class="hbtn" data-a="tab" data-v="more">${ico('left')}</button><span class="htitle">Thẻ & tài khoản</span><button class="hbtn" data-a="cardnew">${ico('plus')}</button></div>
     <div class="hrow">${periodNav('month')}<span></span></div><div style="height:6px"></div>`;
   const sect = (title, arr) => arr.length ? `<div class="sect">${title}</div><div class="card list">${arr.map(cardRow).join('')}</div>` : '';
   $('#main').innerHTML = sect('Ngân hàng Úc (AUD)', S.cards.filter((c) => c.group === 'Úc' && c.kind !== 'Tiền mặt'))
@@ -325,37 +344,81 @@ function renderCards() {
     + `<small style="display:block;padding:8px 6px">Nhóm Úc / Việt Nam theo ngân hàng của thẻ, không theo tiền tệ giao dịch. Thẻ Credit chỉ theo dõi, không trừ vào "Còn lại". Rút tiền mặt: dùng + → Chuyển.</small>`;
 }
 
-// ---------- Cài đặt ----------
+// ---------- Khác ----------
 function renderSettings() {
-  $('#head').innerHTML = `<div class="hrow"><span class="htitle" style="margin-left:6px">Cài đặt</span></div><div style="height:8px"></div>`;
-  const li = (page, label, sub) => `<button class="li" data-a="page" data-v="${page}"><span class="sp"><b>${label}</b>${sub ? `<span class="sub">${sub}</span>` : ''}</span><span class="chev">${ico('right', 18)}</span></button>`;
+  $('#head').innerHTML = `<div class="hrow"><span class="htitle" style="margin-left:6px">Khác</span></div><div style="height:8px"></div>`;
   const mk = CORE.today().slice(0, 7), r = CTX.rate(mk + '-15');
-  $('#main').innerHTML = `<div class="card list">
-      ${li('rates', 'Tỷ giá AUD → VND', '1 AUD = ' + Math.round(r).toLocaleString('vi-VN') + ' ₫ (' + CORE.rateSource(S, mk) + ')')}
-      ${li('cards', 'Thẻ & tài khoản', S.cards.length + ' thẻ')}
-      ${li('cats', 'Danh mục', S.cats.length + ' danh mục')}
-      ${li('rules', 'Quy tắc tự phân loại', S.rules.length + ' từ khóa')}
-      ${li('recs', 'Giao dịch định kỳ', S.recs.filter((x) => x.on).length + ' đang bật')}
-      ${li('budgets', 'Ngân sách', S.budgets.length + ' mục')}</div>
-    <div class="card list">
+  const row = (icon, label, sub, attr) => `<button class="li" ${attr}><span class="ticon">${ico(icon, 20)}</span><span class="sp"><b>${label}</b>${sub ? `<span class="sub">${sub}</span>` : ''}</span><span class="chev">${ico('right', 18)}</span></button>`;
+  const pg = (p) => `data-a="page" data-v="${p}"`;
+  const cardsSub = S.cards.length + ' thẻ, tài khoản';
+  $('#main').innerHTML = `<div class="sect">Quản lý</div><div class="card list">
+      ${row('wallet', 'Thẻ & tài khoản', cardsSub, 'data-a="tab" data-v="cards"')}
+      ${row('target', 'Ngân sách & hạn mức', S.budgets.length + ' mục · tổng chi và từng danh mục', 'data-a="gobudget"')}
+      ${row('folder', 'Danh mục', S.cats.length + ' danh mục', pg('cats'))}
+      ${row('tag', 'Quy tắc tự phân loại', S.rules.length + ' từ khóa', pg('rules'))}
+      ${row('repeat', 'Giao dịch định kỳ', S.recs.filter((x) => x.on).length + ' đang bật', pg('recs'))}</div>
+    <div class="sect">Theo dõi</div><div class="card list">
+      ${row('save', 'Tiết kiệm & đầu tư', 'Khoản trừ khỏi “Còn lại” của Úc', pg('save'))}
+      ${row('card', 'Credit Việt Nam', 'Theo dõi theo tuần, không trừ vào còn lại', pg('credit'))}
+      ${row('rate', 'Tỷ giá AUD → VND', '1 AUD = ' + Math.round(r).toLocaleString('vi-VN') + ' ₫ (' + CORE.rateSource(S, mk) + ')', pg('rates'))}</div>
+    <div class="sect">Hiển thị</div><div class="card list">
       <div class="li"><span class="sp"><b>Tiền tệ hiển thị</b><span class="sub">Phần Úc & tổng quy đổi</span></span><div class="pill" style="background:var(--chip)"><button data-a="disp" data-v="AUD" class="${disp() === 'AUD' ? 'on' : ''}" style="color:var(--text)">AUD</button><button data-a="disp" data-v="VND" class="${disp() === 'VND' ? 'on' : ''}" style="color:var(--text)">VND</button></div></div>
       <div class="li"><span class="sp"><b>Tuần bắt đầu từ</b><span class="sub">File Excel dùng Thứ Hai</span></span><div class="pill" style="background:var(--chip)"><button data-a="wstart" data-v="1" class="${S.settings.weekStart === 1 ? 'on' : ''}" style="color:var(--text)">Thứ Hai</button><button data-a="wstart" data-v="0" class="${S.settings.weekStart === 0 ? 'on' : ''}" style="color:var(--text)">Chủ Nhật</button></div></div>
-      <button class="li" data-a="toggle" data-v="autoLearn"><span class="sp"><b>Tự học quy tắc</b><span class="sub">Nhớ danh mục cho lần nhập sau</span></span><span class="switch ${S.settings.autoLearn ? 'on' : ''}"></span></button></div>
-    <div class="card list">${li('theme', 'Màu giao diện', (THEMES[S.settings.theme] || THEMES.coral)[2])}${li('sync', 'Đồng bộ Google Sheet', S.sync && S.sync.url ? (S.sync.status || 'Đã kết nối') : 'Chưa kết nối')}${li('data', 'Sao lưu & dữ liệu', S.txns.length + ' giao dịch' + (storageOK ? '' : ' · ⚠ không lưu được trên trình duyệt này'))}${li('help', 'Cài lên màn hình iPhone', 'Hướng dẫn')}</div>`;
+      <button class="li" data-a="toggle" data-v="autoLearn"><span class="sp"><b>Tự học quy tắc</b><span class="sub">Nhớ danh mục cho lần nhập sau</span></span><span class="switch ${S.settings.autoLearn ? 'on' : ''}"></span></button>
+      ${row('palette', 'Màu giao diện', 'Màu chủ đạo, nền, chữ', pg('theme'))}</div>
+    <div class="sect">Dữ liệu</div><div class="card list">
+      ${row('cloud', 'Đồng bộ Google Sheet', S.sync && S.sync.url ? (S.sync.status || 'Đã kết nối') : 'Chưa kết nối', pg('sync'))}
+      ${row('save', 'Sao lưu & dữ liệu', S.txns.length + ' giao dịch' + (storageOK ? '' : ' · ⚠ không lưu được trên trình duyệt này'), pg('data'))}
+      ${row('help', 'Cài lên màn hình iPhone', 'Hướng dẫn', pg('help'))}</div>`;
+}
+
+// ---------- Trang chủ ----------
+function renderHome() {
+  const d = disp(), mk = UI.m, today = CORE.today();
+  $('#head').innerHTML = `<div class="hrow"><div><small class="hsub">${CORE.DAY_FULL[CORE.weekday(today)]}, ${fdm(today)}</small><div class="htitle" style="margin-left:0">Chi tiêu AUD · VND</div></div>${dispPill()}</div>
+    <div class="hrow">${periodNav('month')}<span></span></div><div style="height:8px"></div>`;
+  const P = S.txns.filter((t) => t.date.startsWith(mk));
+  const sm = CORE.summarize(CTX, P, d), fl = CORE.flow(CTX, P, d), spent = fl.chi + fl.save;
+  const hero = `<div class="hero"><small>Còn lại ${monthLabel(mk).toLowerCase()}</small>
+    <div class="hero2"><div><span>Ngân hàng Úc</span><b class="num">${M(sm.uc.left, d)}</b></div><div><span>Ngân hàng Việt Nam</span><b class="num">${M(sm.vn.left, 'VND')}</b></div></div>
+    <div class="hpills"><span>Credit VN: ${M(sm.vn.credit, 'VND')} (theo dõi)</span>${sm.uc.save ? `<span>Tiết kiệm Úc: ${M(sm.uc.save, d)}</span>` : ''}</div></div>`;
+  const mx = Math.max(1, fl.thu, spent);
+  const tc = `<div class="card pad"><div class="sechead"><b>Thu chi tháng này</b><button data-a="tab" data-v="st">Xem chi tiết</button></div>
+    <div class="tcbox"><div class="tcbars"><div><i style="height:${Math.max(3, 70 * fl.thu / mx)}px;background:var(--thu)"></i><small>Thu</small></div><div><i style="height:${Math.max(3, 70 * spent / mx)}px;background:var(--chi)"></i><small>Chi</small></div></div>
+    <div class="tcnum"><div><span>Thu nhập</span><b class="thu num">${M(fl.thu, d)}</b></div><div><span>Chi tiêu</span><b class="chi num">${M(spent, d)}</b></div><div class="tcl"><span>Chênh lệch</span><b class="num ${fl.thu - spent < 0 ? 'chi' : 'thu'}">${M(fl.thu - spent, d)}</b></div></div></div></div>`;
+  const bs = CORE.budgetStatus(CTX, S.budgets, P);
+  let bud;
+  if (bs.length) {
+    const top = bs.slice().sort((a, b) => b.pct - a.pct).slice(0, 3);
+    bud = top.map((b) => `<div class="bud"><div><b>${b.cat === '*' ? 'Tổng chi' : esc(b.cat)} <span class="tg ${b.scope === 'Việt Nam' ? 'vn' : 'uc'}" style="color:#fff;font-size:10px;padding:0 5px;border-radius:4px">${b.scope === 'Việt Nam' ? 'VN' : 'ÚC'}</span></b><b class="num">${Math.round(b.pct * 100)}%</b></div>
+      <div class="prog"><i class="${b.level}" style="width:${Math.min(100, b.pct * 100)}%"></i></div>
+      <small>${b.level === 'over' ? 'Đã vượt ' + M(b.used - b.amount, b.cur) : 'Còn ' + M(b.amount - b.used, b.cur)} · đã chi ${M(b.used, b.cur)} / ${M(b.amount, b.cur)}</small></div>`).join('');
+  } else bud = '<div class="empty" style="padding:14px">Chưa đặt ngân sách. Bấm "Quản lý" để thêm.</div>';
+  const budCard = `<div class="card pad"><div class="sechead"><b>Ngân sách tháng này</b><button data-a="gobudget">Quản lý</button></div>${bud}</div>`;
+  const days = []; for (let i = 6; i >= 0; i--) days.push(CORE.addDays(today, -i));
+  const vals = days.map((x) => { const f = CORE.flow(CTX, S.txns.filter((t) => t.date === x), d); return f.chi + f.save; });
+  const mv = Math.max(1, ...vals), tot = vals.reduce((a, b) => a + b, 0);
+  const rhy = `<div class="card pad"><div class="sechead"><b>Nhịp chi tiêu · 7 ngày</b><button data-a="tab" data-v="nk">Xem giao dịch</button></div>
+    <div class="rhy"><div><small>Tổng 7 ngày</small><b class="num">${M(tot, d)}</b></div><div><small>Trung bình/ngày</small><b class="num">${M(tot / 7, d)}</b></div></div>
+    <div class="bars">${days.map((x, i) => `<div><span>${vals[i] ? M(vals[i], d, { compact: true, noSym: true }) : ''}</span><i style="height:${Math.max(3, 62 * vals[i] / mv)}px;${i === 6 ? '' : 'opacity:.5'};background:var(--chi)"></i><span>${fdm(x)}</span></div>`).join('')}</div></div>`;
+  const recent = S.txns.slice().sort(sortTx).slice(0, 5);
+  const rec = `<div class="card pad" style="padding-bottom:0"><div class="sechead"><b>Giao dịch gần đây</b><button data-a="tab" data-v="nk">Xem tất cả</button></div></div>
+    <div class="card" style="margin-top:-10px">${recent.length ? recent.map(txRow).join('') : '<div class="empty" style="padding:20px">Chưa có giao dịch. Bấm nút + để thêm.</div>'}</div>`;
+  $('#main').innerHTML = budgetAlerts() + hero + tc + budCard + rhy + rec + backupBanner();
 }
 
 // ---------- tab bar & render ----------
 function renderTabbar() {
-  const T = [['nk', 'Nhật ký', 'book'], ['st', 'Thống kê', 'chart'], ['cards', 'Thẻ', 'card'], ['set', 'Cài đặt', 'gear']];
-  $('#tabbar').innerHTML = T.map(([k, l, i]) => `<button data-a="tab" data-v="${k}" class="${UI.tab === k ? 'on' : ''}">${ico(i, 24)}<span>${l}</span></button>`).join('');
+  const T = [['home', 'Trang chủ', 'home'], ['nk', 'Giao dịch', 'book'], null, ['st', 'Thống kê', 'chart'], ['more', 'Khác', 'grid']];
+  $('#tabbar').innerHTML = T.map((x) => x ? `<button data-a="tab" data-v="${x[0]}" class="${UI.tab === x[0] || (UI.tab === 'cards' && x[0] === 'more') ? 'on' : ''}">${ico(x[2], 24)}<span>${x[1]}</span></button>` : '<span class="gap"></span>').join('');
 }
 function render() {
   CTX = CORE.makeCtx(S);
   if (!UI.wk) UI.wk = CORE.weekStart(CORE.today(), S.settings.weekStart);
   const sc = $('#main').scrollTop;
-  if (UI.tab === 'nk') renderJournal(); else if (UI.tab === 'st') renderStats(); else if (UI.tab === 'cards') renderCards(); else renderSettings();
+  if (UI.tab === 'home') renderHome(); else if (UI.tab === 'nk') renderJournal(); else if (UI.tab === 'st') renderStats(); else if (UI.tab === 'cards') renderCards(); else renderSettings();
   renderTabbar();
-  $('#fab').style.display = UI.tab === 'set' ? 'none' : 'grid';
+  $('#fab').style.display = 'grid';
   $('#main').scrollTop = sc;
   if (typeof renderOverlays === 'function') renderOverlays();
 }

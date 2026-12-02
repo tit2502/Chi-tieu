@@ -24,7 +24,7 @@ const DEFAULT_CATS = [
 function defaultState() {
   return {
     v: 1,
-    settings: { disp: 'AUD', weekStart: 1, autoLearn: true, lastBackup: 0, theme: 'coral' },
+    settings: { disp: 'AUD', weekStart: 1, autoLearn: true, lastBackup: 0, theme: 'sage', bg: 'auto', ink: 'auto' },
     cards: [
       { name: 'Thẻ Úc', bank: 'Ngân hàng Úc', kind: 'Debit', cur: 'AUD', group: 'Úc', keys: '', open: 0 },
       { name: 'Thẻ Việt Nam', bank: 'Ngân hàng Việt Nam', kind: 'Debit', cur: 'VND', group: 'Việt Nam', keys: '', open: 0 },
@@ -49,6 +49,7 @@ function loadState() {
       const j = JSON.parse(raw);
       S = Object.assign(defaultState(), j);
       S.settings = Object.assign(defaultState().settings, j.settings || {});
+      if (!S.settings.themeV) { S.settings.theme = 'sage'; S.settings.themeV = 2; } // chuyển một lần sang giao diện sage mới
       S.sync = Object.assign(defaultState().sync, j.sync || {});
     }
   } catch (e) { storageOK = false; }

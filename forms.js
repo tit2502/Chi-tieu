@@ -166,7 +166,7 @@ function catListSheet() {
 function lineChart(vals, labels, cur) {
   const W = 320, H = 120, p = 22, mx = Math.max(1, ...vals), step = (W - 2 * p) / Math.max(1, vals.length - 1);
   const pts = vals.map((v, i) => [p + i * step, H - 26 - (H - 56) * v / mx]);
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%"><polyline fill="none" stroke="var(--brand)" stroke-width="2.5" points="${pts.map((x) => x.join(',')).join(' ')}"/>${pts.map((x, i) => `<circle cx="${x[0]}" cy="${x[1]}" r="3.5" fill="var(--card)" stroke="var(--brand)" stroke-width="2"/><text x="${x[0]}" y="${x[1] - 8}" font-size="9" text-anchor="middle" fill="var(--muted)">${vals[i] ? M(vals[i], cur, { compact: true, noSym: true }) : ''}</text><text x="${x[0]}" y="${H - 6}" font-size="10" text-anchor="middle" fill="var(--muted)">${labels[i]}</text>`).join('')}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%"><polyline fill="none" stroke="var(--accent)" stroke-width="2.5" points="${pts.map((x) => x.join(',')).join(' ')}"/>${pts.map((x, i) => `<circle cx="${x[0]}" cy="${x[1]}" r="3.5" fill="var(--card)" stroke="var(--accent)" stroke-width="2"/><text x="${x[0]}" y="${x[1] - 8}" font-size="9" text-anchor="middle" fill="var(--muted)">${vals[i] ? M(vals[i], cur, { compact: true, noSym: true }) : ''}</text><text x="${x[0]}" y="${H - 6}" font-size="10" text-anchor="middle" fill="var(--muted)">${labels[i]}</text>`).join('')}</svg>`;
 }
 function cardViewSheet() {
   const c = S.cards.find((x) => x.name === PAGE.name); if (!c) return '';
@@ -307,10 +307,35 @@ function pageSheet() {
       <button class="li" data-a="synow"><span class="sp"><b>Đồng bộ ngay</b></span></button></div>
       ${y.url ? '<button class="btn danger" style="width:100%;margin-top:12px" data-a="syoff">Ngắt kết nối</button>' : ''}`);
   }
+  if (p === 'save') {
+    const d = disp(), L = S.txns.filter((t) => t.type === 'Chi' && CTX.catKind(t) === 'save').sort(sortTx);
+    const by = {}; L.forEach((t) => { const k = t.date.slice(0, 7); by[k] = (by[k] || 0) + CTX.conv(t, d); });
+    const mks = Object.keys(by).sort().reverse(), tot = L.reduce((s, t) => s + CTX.conv(t, d), 0), mx = Math.max(1, ...mks.map((k) => by[k]));
+    return back('Tiết kiệm & đầu tư', `<div class="card pad"><small>Tổng đã tiết kiệm / đầu tư (${d})</small><div style="font-size:26px;font-weight:800" class="num">${M(tot, d)}</div><small>${L.length} giao dịch · không tính vào Chi, được trừ khỏi “Còn lại” của Úc</small></div>
+      ${mks.length ? '<div class="sect">Theo tháng</div><div class="card pad">' + mks.map((k) => `<div class="bud"><div><b>${monthLabel(k)}</b><b class="num">${M(by[k], d)}</b></div><div class="prog"><i class="ok" style="width:${100 * by[k] / mx}%"></i></div></div>`).join('') + '</div>' : ''}
+      <div class="sect">Giao dịch gần đây</div><div class="card">${L.length ? L.slice(0, 15).map(txRow).join('') : '<div class="empty" style="padding:20px">Chưa có khoản tiết kiệm nào.<br>Dùng danh mục thuộc nhóm tiết kiệm &amp; đầu tư khi thêm giao dịch.</div>'}</div>`);
+  }
+  if (p === 'credit') {
+    const L = S.txns.filter((t) => t.type === 'Chi' && CTX.cardKind(t) === 'Credit' && CTX.catKind(t) !== 'transfer').sort(sortTx);
+    const ws = S.settings.weekStart, by = {}; L.forEach((t) => { const k = CORE.weekStart(t.date, ws); by[k] = (by[k] || 0) + CTX.conv(t, 'VND'); });
+    const wks = Object.keys(by).sort().reverse().slice(0, 8), mx = Math.max(1, ...wks.map((k) => by[k])), mk = CORE.today().slice(0, 7);
+    const mtot = L.filter((t) => t.date.startsWith(mk)).reduce((s, t) => s + CTX.conv(t, 'VND'), 0);
+    return back('Credit Việt Nam', `<div class="card pad"><small>Tháng này (chỉ theo dõi, không trừ vào “Còn lại”)</small><div style="font-size:26px;font-weight:800" class="num">${M(mtot, 'VND')}</div><small>${L.filter((t) => t.date.startsWith(mk)).length} giao dịch trên thẻ Credit</small></div>
+      ${wks.length ? '<div class="sect">Theo tuần</div><div class="card pad">' + wks.map((k) => `<div class="bud"><div><b>${fdm(k)} – ${fdm(CORE.addDays(k, 6))}</b><b class="num">${M(by[k], 'VND')}</b></div><div class="prog"><i class="warn" style="width:${100 * by[k] / mx}%"></i></div></div>`).join('') + '</div>' : ''}
+      <div class="sect">Giao dịch gần đây</div><div class="card">${L.length ? L.slice(0, 15).map(txRow).join('') : '<div class="empty" style="padding:20px">Chưa có giao dịch Credit nào.</div>'}</div>`);
+  }
   if (p === 'theme') {
-    const cur = S.settings.theme || 'coral';
-    return back('Màu giao diện', `<div class="card pad"><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px">${Object.keys(THEMES).map((k) => `<button data-a="settheme" data-v="${k}" style="border:0;background:none;padding:0;text-align:center;color:var(--text);font:inherit"><span style="display:block;width:54px;height:54px;border-radius:50%;margin:0 auto 6px;background:${THEMES[k][0]};box-shadow:${k === cur ? '0 0 0 3px var(--card),0 0 0 6px ' + THEMES[k][0] : 'none'}"></span><small>${THEMES[k][2]}</small></button>`).join('')}</div>
-      <small style="display:block;margin-top:14px">Màu được lưu trong máy, nên không mất khi bạn cập nhật file app lên GitHub.</small></div>`);
+    const cur = S.settings.theme || 'sage', sb = S.settings.bg || 'auto', si = S.settings.ink || 'auto';
+    const ring = (on, c) => on ? '0 0 0 3px var(--card),0 0 0 6px ' + c : 'inset 0 0 0 1px rgba(128,128,128,.35)';
+    const sw = (act, k, color, label, on, ringc) => `<button data-a="${act}" data-v="${k}" style="border:0;background:none;padding:0;text-align:center;color:var(--text);font:inherit"><span style="display:block;width:46px;height:46px;border-radius:50%;margin:0 auto 6px;background:${color};box-shadow:${ring(on, ringc)}"></span><small>${label}</small></button>`;
+    const custom = (act, key, val, label, on) => `<label style="text-align:center;display:block;color:var(--text)"><span style="display:block;width:46px;height:46px;border-radius:50%;margin:0 auto 6px;position:relative;overflow:hidden;background:conic-gradient(#e2574c,#e8a317,#1f9d73,#3b82f6,#7c6ae6,#e2574c);box-shadow:${ring(on, 'var(--text)')}"><input type="color" data-a="${act}" value="${HEX.test(val || '') ? val : key === 'bg' ? '#f5efe4' : '#3a2e25'}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></span><small>${label}</small></label>`;
+    const grid = (h) => `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px">${h}</div>`;
+    return back('Màu giao diện',
+      `<div class="sect">Màu chủ đạo (thanh đầu, nút)</div><div class="card pad">${grid(Object.keys(THEMES).map((k) => sw('settheme', k, THEMES[k][0], THEMES[k][2], k === cur, hexLum(THEMES[k][0]) > 186 ? 'var(--text)' : THEMES[k][0])).join(''))}</div>
+      <div class="sect">Màu nền</div><div class="card pad">${grid(Object.keys(BGS).map((k) => sw('setbg', k, BGS[k][2], BGS[k][0], k === sb, 'var(--text)')).join('') + custom('bgc', 'bg', S.settings.bgC, 'Tự chọn', sb === 'custom'))}</div>
+      <div class="sect">Màu chữ</div><div class="card pad">${grid(Object.keys(INKS).map((k) => sw('setink', k, INKS[k][2], INKS[k][0], k === si, 'var(--text)')).join('') + custom('inkc', 'ink', S.settings.inkC, 'Tự chọn', si === 'custom'))}</div>
+      <button class="btn sec" style="width:100%;margin-top:4px" data-a="themereset">Về màu mặc định</button>
+      <small style="display:block;margin-top:12px">"Tự động" của nền và chữ sẽ đổi sáng / tối theo điện thoại. Màu được lưu trong máy, không mất khi bạn cập nhật file app lên GitHub. Thu luôn xanh lá, Chi luôn đỏ để dễ phân biệt.</small>`);
   }
   if (p === 'help') return back('Cài lên màn hình iPhone', `<div class="card pad" style="line-height:1.6"><b>iPhone (Safari):</b><br>1. Mở địa chỉ web của app bằng <b>Safari</b>.<br>2. Bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên lên).<br>3. Chọn <b>Thêm vào Màn hình chính</b> → Thêm.<br>Mở từ biểu tượng mới: app chạy toàn màn hình, dùng được cả khi không có mạng.<br><br><b>Android (Chrome):</b> menu ⋮ → Cài đặt ứng dụng.<br><br><b>Mẹo nhập nhanh:</b> bấm + → gõ số tiền → chạm thẻ → gõ tên cửa hàng, danh mục tự điền theo quy tắc.</div>`);
   return '';
@@ -321,7 +346,8 @@ function openPage(id) { PAGE = { id }; openLayer('page', pageSheet); }
 function act(a, el) {
   const v = el.dataset.v, d = el.dataset;
   switch (a) {
-    case 'tab': UI.tab = v; render(); break;
+    case 'tab': UI.tab = v; $('#main').scrollTop = 0; render(); break;
+    case 'gobudget': UI.tab = 'st'; UI.stat = 'budget'; UI.range = 'month'; $('#main').scrollTop = 0; render(); break;
     case 'sub': UI.sub = v; if (v === 'week' && !UI.wk) UI.wk = CORE.weekStart(CORE.today(), S.settings.weekStart); render(); break;
     case 'stat': UI.stat = v; render(); break;
     case 'scope': UI.scope = v; render(); break;
@@ -377,6 +403,9 @@ function act(a, el) {
     case 'sysave': { const url = ($('#syurl') || {}).value.trim(), tk = ($('#sytoken') || {}).value.trim(); if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url) || !tk) return toast('Nhập địa chỉ …/exec và mật khẩu'); S.sync.url = url; S.sync.token = tk; saveNow(); toast('Đang đồng bộ…'); syncNow(true).then(() => drawLayer()); break; }
     case 'synow': if (!syCfg()) return toast('Chưa nhập địa chỉ và mật khẩu'); toast('Đang đồng bộ…'); syncNow(true).then(() => drawLayer()); break;
     case 'settheme': S.settings.theme = v; applyTheme(); save(); drawLayer(); render(); break;
+    case 'setbg': S.settings.bg = v; applyTheme(); save(); drawLayer(); render(); break;
+    case 'setink': S.settings.ink = v; applyTheme(); save(); drawLayer(); render(); break;
+    case 'themereset': S.settings.bg = 'auto'; S.settings.ink = 'auto'; applyTheme(); save(); drawLayer(); render(); break;
     case 'sytoggle': S.sync.auto = !S.sync.auto; save(); drawLayer(); break;
     case 'syoff': ask('Ngắt kết nối với Google Sheet? Giao dịch trong app vẫn giữ nguyên.', 'Ngắt', () => { S.sync.url = ''; S.sync.token = ''; S.sync.status = ''; S.txns.forEach((t) => { delete t.sid; delete t.sh; }); S.sync.dels = []; save(); drawLayer(); render(); }, true); break;
     case 'ratefetch': toast('Đang lấy tỷ giá…'); fetchRate().then((r) => { toast(r ? '1 AUD = ' + Math.round(r).toLocaleString('vi-VN') + ' ₫' : 'Không lấy được (không có mạng?) — hãy nhập tay'); render(); }); break;
@@ -404,6 +433,7 @@ async function doImport() {
   } catch (e) { toast('Lỗi: ' + e.message); }
 }
 
+if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'), fn = () => { if (typeof S !== 'undefined') applyTheme(); }; mq.addEventListener ? mq.addEventListener('change', fn) : mq.addListener && mq.addListener(fn); }
 document.addEventListener('click', (e) => {
   const ov = e.target.classList && e.target.classList.contains('ov') ? e.target : null;
   if (ov) { if (ov.dataset.id !== 'confirm') closeLayer(ov.dataset.id); return; }
@@ -419,17 +449,78 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   const t = e.target;
+  if (t.dataset && (t.dataset.a === 'bgc' || t.dataset.a === 'inkc') && HEX.test(t.value)) {
+    if (t.dataset.a === 'bgc') { S.settings.bg = 'custom'; S.settings.bgC = t.value; } else { S.settings.ink = 'custom'; S.settings.inkC = t.value; }
+    applyTheme(); save(); drawLayer(); render(); return;
+  }
   if (t.dataset && t.dataset.a === 'pickmonth' && t.value) { UI.m = t.value; UI.yr = +t.value.slice(0, 4); render(); return; }
   if (t.dataset && t.dataset.f && F) { F[t.dataset.f] = t.value; if (F === TX && t.dataset.f === 'date') refreshPrev(); const top = topLayer(); if (top && (top.id === 'recform') && (t.dataset.f === 'cat' || t.dataset.f === 'card')) { /* không vẽ lại */ } }
 });
 $('#fab').addEventListener('click', () => act('fab', $('#fab')));
 
 // ================= KHỞI ĐỘNG =================
-const THEMES = { coral: ['#e2574c', '#c9473d', 'San hô'], blue: ['#3b82f6', '#2f6fdb', 'Xanh dương'], green: ['#1f9d73', '#178862', 'Xanh lá'], purple: ['#7c6ae6', '#6652d4', 'Tím'],
+const THEMES = { sage: ['#5b7c59', '#4f6f4d', 'Xanh sage'], white: ['#ffffff', '#ececec', 'Trắng'], black: ['#111111', '#000000', 'Đen'], coral: ['#e2574c', '#c9473d', 'San hô'], blue: ['#3b82f6', '#2f6fdb', 'Xanh dương'], green: ['#1f9d73', '#178862', 'Xanh lá'], purple: ['#7c6ae6', '#6652d4', 'Tím'],
   orange: ['#e8871a', '#cf7410', 'Cam'], teal: ['#0ea5b7', '#0b8d9d', 'Xanh ngọc'], pink: ['#d946a8', '#c0338f', 'Hồng'], dark: ['#3a3d4a', '#2b2d37', 'Than'] };
+const BGS = {
+  auto: ['Tự động', null, '#f5efe4'],
+  white0: ['Trắng', { bg: '#ffffff', card: '#ffffff', line: '#e4e4e4', chip: '#f1f1f1', dayband: '#f3f3f3' }, '#ffffff'],
+  black0: ['Đen', { bg: '#000000', card: '#111111', line: '#2a2a2a', chip: '#1c1c1c', dayband: '#171717', dark: 1 }, '#000000'],
+  be: ['Be', { bg: '#f5efe4', card: '#fffcf7', line: '#e9dfcf', chip: '#efe6d6', dayband: '#efe6d6' }, '#f5efe4'],
+  white: ['Xám nhạt', { bg: '#f3f3f6', card: '#ffffff', line: '#ececf0', chip: '#f0f0f4', dayband: '#f0f0f4' }, '#f3f3f6'],
+  mint: ['Xanh nhạt', { bg: '#eaf1e6', card: '#f8fbf5', line: '#d9e5d3', chip: '#e0ead9', dayband: '#e0ead9' }, '#eaf1e6'],
+  sky: ['Xanh trời', { bg: '#e8f0f6', card: '#f8fbfe', line: '#d5e2ec', chip: '#dde8f1', dayband: '#dde8f1' }, '#e8f0f6'],
+  dark: ['Tối', { bg: '#17150f', card: '#221f17', line: '#352f23', chip: '#2e2a20', dayband: '#2a261c', dark: 1 }, '#17150f']
+};
+const INKS = {
+  auto: ['Tự động', null, '#3a2e25'],
+  white0: ['Trắng', ['#ffffff', '#b8b8b8'], '#ffffff'],
+  black0: ['Đen', ['#000000', '#6b6b6b'], '#000000'],
+  brown: ['Nâu', ['#3a2e25', '#756555'], '#3a2e25'],
+  black: ['Đen xám', ['#1f2024', '#7d808a'], '#1f2024'],
+  green: ['Xanh rêu', ['#2c3e2b', '#66796389'], '#2c3e2b'],
+  navy: ['Xanh navy', ['#1e2a3a', '#64748b'], '#1e2a3a'],
+  light: ['Sáng', ['#f1ebdf', '#a39886'], '#f1ebdf']
+};
+INKS.green[1][1] = '#667963';
+const HEX = /^#[0-9a-f]{6}$/i;
+function hexMix(a, b, t) {
+  const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const x = p(a), y = p(b);
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+function hexLum(h) { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); return 0.299 * r + 0.587 * g + 0.114 * b; }
+function hexDark(h) { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); return (0.299 * r + 0.587 * g + 0.114 * b) < 110; }
+function bgSet(st) {
+  if (st.bg === 'custom' && HEX.test(st.bgC || '')) {
+    const b = st.bgC;
+    return hexDark(b)
+      ? { bg: b, card: hexMix(b, '#ffffff', 0.07), line: hexMix(b, '#ffffff', 0.14), chip: hexMix(b, '#ffffff', 0.1), dayband: hexMix(b, '#ffffff', 0.05), dark: 1 }
+      : { bg: b, card: hexMix(b, '#ffffff', 0.6), line: hexMix(b, '#000000', 0.08), chip: hexMix(b, '#000000', 0.05), dayband: hexMix(b, '#000000', 0.04) };
+  }
+  return BGS[st.bg] && BGS[st.bg][1] ? BGS[st.bg][1] : null;
+}
 function applyTheme() {
-  const t = THEMES[S.settings.theme] || THEMES.coral, r = document.documentElement.style;
-  r.setProperty('--brand', t[0]); r.setProperty('--brand2', t[1]);
+  const t = THEMES[S.settings.theme] || THEMES.sage, root = document.documentElement.style, st = S.settings;
+  root.setProperty('--brand', t[0]); root.setProperty('--brand2', t[1]);
+  ['--on', '--onrgb', '--accent', '--sumbg'].forEach((k) => root.removeProperty(k));
+  const lum = hexLum(t[0]);
+  if (lum > 186) { root.setProperty('--on', '#1f2024'); root.setProperty('--onrgb', '31,32,36'); root.setProperty('--sumbg', 'rgba(0,0,0,.06)'); }
+  ['--bg', '--card', '--line', '--chip', '--dayband', '--text', '--muted', '--thu', '--chi'].forEach((k) => root.removeProperty(k));
+  const bg = bgSet(st);
+  if (bg) {
+    root.setProperty('--bg', bg.bg); root.setProperty('--card', bg.card); root.setProperty('--line', bg.line); root.setProperty('--chip', bg.chip); root.setProperty('--dayband', bg.dayband);
+    const d = !!bg.dark;
+    root.setProperty('--text', d ? '#f1ebdf' : '#3a2e25'); root.setProperty('--muted', d ? '#a39886' : '#756555');
+    root.setProperty('--thu', d ? '#3fc58a' : '#0e8a5b'); root.setProperty('--chi', d ? '#ff6b63' : '#d2403a');
+  }
+  if (lum > 186) root.setProperty('--accent', '#1f2024');
+  else if (lum < 70 && (bg ? !!bg.dark : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches))) root.setProperty('--accent', '#f1ebdf');
+  let ink = null;
+  if (st.ink === 'custom' && HEX.test(st.inkC || '')) {
+    const base = bg ? bg.bg : (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? '#17150f' : '#f5efe4');
+    ink = [st.inkC, hexMix(st.inkC, base, 0.4)];
+  } else if (INKS[st.ink] && INKS[st.ink][1]) ink = INKS[st.ink][1];
+  if (ink) { root.setProperty('--text', ink[0]); root.setProperty('--muted', ink[1]); }
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', t[0]);
 }
 function boot() {
